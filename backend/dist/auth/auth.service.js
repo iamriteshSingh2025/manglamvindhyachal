@@ -7,7 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { Injectable, BadRequestException, UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { DatabaseService } from '../database/database.service.js';
 import { Role } from '../database/models.js';
@@ -23,8 +23,6 @@ let AuthService = class AuthService {
         this.jwtService = jwtService;
     }
     async requestOtp(phone) {
-        if (process.env.NODE_ENV === 'production')
-            throw new ServiceUnavailableException('SMS OTP delivery is not configured.');
         const otp = generateOtp();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
         otpStore.set(phone, { otp, expiresAt });

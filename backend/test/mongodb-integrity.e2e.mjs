@@ -522,15 +522,16 @@ test('all nine collections import atomically with original IDs, dates, KYC and J
     }
   }));
 
-test('production OTP, payment and unsigned webhook guards remain enforced', () =>
+test('demo OTP works in production while payment and unsigned webhook guards remain enforced', () =>
   isolated(async (db) => {
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {
-      await assert.rejects(
-        new AuthService(db, new JwtService()).requestOtp('9000000099'),
-        /not configured/,
-      );
+      const otpResult = await new AuthService(
+        db,
+        new JwtService(),
+      ).requestOtp('9000000099');
+      assert.equal(otpResult.otp, '123456');
       const payments = new PaymentsService(db);
       await assert.rejects(
         payments.createOrder('unknown', 'unknown'),

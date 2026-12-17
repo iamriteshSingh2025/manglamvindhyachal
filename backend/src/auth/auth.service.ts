@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { DatabaseService } from '../database/database.service.js';
 import { Role } from '../database/models.js';
@@ -20,7 +20,6 @@ export class AuthService {
   ) {}
 
   async requestOtp(phone: string): Promise<{ message: string; otp?: string }> {
-    if (process.env.NODE_ENV === 'production') throw new ServiceUnavailableException('SMS OTP delivery is not configured.');
     const otp = generateOtp();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
     otpStore.set(phone, { otp, expiresAt });
