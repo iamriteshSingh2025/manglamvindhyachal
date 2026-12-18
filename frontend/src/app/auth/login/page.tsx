@@ -19,6 +19,25 @@ function LoginForm() {
   const [error, setError] = useState("");
   const [demoOtp, setDemoOtp] = useState("");
 
+  const completeLogin = async (otpCode: string) => {
+    const res = await api.verifyOtp(phone, otpCode, role);
+    const user = res.user as unknown as Parameters<typeof login>[1];
+
+    login(res.accessToken, user);
+    const next = new URLSearchParams(window.location.search).get('next');
+    if (next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\')) {
+      router.push(next);
+    } else if (user.role === "VENDOR") {
+      if (user.hasKyc) {
+        router.push("/vendor/dashboard");
+      } else {
+        router.push("/pandas/register");
+      }
+    } else {
+      router.push("/");
+    }
+  };
+
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -29,7 +48,13 @@ function LoginForm() {
     setLoading(true);
     try {
       const res = await api.requestOtp(phone);
-      setDemoOtp(res.otp || "");
+      if (res.otp) {
+        setDemoOtp(res.otp);
+        setOtp(res.otp);
+        await completeLogin(res.otp);
+        return;
+      }
+      setDemoOtp("");
       setStep("otp");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("invalid_phone"));
@@ -47,22 +72,7 @@ function LoginForm() {
     }
     setLoading(true);
     try {
-      const res = await api.verifyOtp(phone, otp, role);
-      const user = res.user as unknown as Parameters<typeof login>[1];
-      
-      login(res.accessToken, user);
-      const next = new URLSearchParams(window.location.search).get('next');
-      if (next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\')) {
-        router.push(next);
-      } else if (user.role === "VENDOR") {
-        if (user.hasKyc) {
-          router.push("/vendor/dashboard");
-        } else {
-          router.push("/pandas/register");
-        }
-      } else {
-        router.push("/");
-      }
+      await completeLogin(otp);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("invalid_otp"));
     } finally {
